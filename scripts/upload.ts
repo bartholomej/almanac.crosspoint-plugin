@@ -42,7 +42,7 @@ for (const file of files) {
   await post('/delete', new URLSearchParams({ path: `${target}/${file}` }))
   const form = new FormData()
   const blob =
-    file === 'device.json'
+    file === 'device.json' || file === 'plugin.js'
       ? new Blob([readFileSync(`${dir}/${file}`, 'utf8').replaceAll(SERVER, server).replaceAll(IMAGE, image)])
       : await openAsBlob(`${dir}/${file}`)
   form.append('file', blob, file)
