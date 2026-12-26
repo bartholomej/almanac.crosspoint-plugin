@@ -22,10 +22,12 @@ for (const file of manifest.files) {
 if (statSync(`${dir}/device.json`).size > 8192) errors.push('device.json is over the 8 KB firmware limit')
 // A release sends exactly its own build; between releases a build may run ahead, to try the next one.
 const expected = buildNumber(manifest.version)
-const sent = builds(readFileSync(`${dir}/device.json`, 'utf8'))
-if (!sent.length) errors.push('device.json sends no build')
-if (sent.some((build) => (tag ? build !== expected : build < expected))) {
-  errors.push(`device.json sends build ${sent.join(', ')}, version ${manifest.version} is ${expected}`)
+for (const file of ['device.json', 'plugin.js']) {
+  const sent = builds(readFileSync(`${dir}/${file}`, 'utf8'))
+  if (!sent.length) errors.push(`${file} sends no build`)
+  if (sent.some((build) => (tag ? build !== expected : build < expected))) {
+    errors.push(`${file} sends build ${sent.join(', ')}, version ${manifest.version} is ${expected}`)
+  }
 }
 
 if (errors.length) {
