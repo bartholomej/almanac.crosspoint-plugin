@@ -13,6 +13,8 @@ CrossPoint.registerPlugin((container, api) => {
 
   /** @type {Card} */
   let card
+  // The reader's model, such as X3.
+  let device = ''
 
   // An error with a text for the person.
   class Notice extends Error {}
@@ -68,14 +70,15 @@ CrossPoint.registerPlugin((container, api) => {
   /** Whether the picture shows only outside a book. @param {string} description */
   async function turnOn(description) {
     const headers = { Authorization: `Bearer ${await readKey()}` }
+    const url = `${PICTURE}&device=${encodeURIComponent(device)}`
     // The picture first: when it can't be had, nothing else changes.
-    await api.fetchToSd(PICTURE, SLEEP_BMP, headers).catch((error) => {
+    await api.fetchToSd(url, SLEEP_BMP, headers).catch((error) => {
       const status = error.result?.status
       throw status === 401 ? new Notice(card.signIn) : status < 0 ? new Notice(card.offline) : error
     })
     const before = await sleepScreen()
     const change = before !== CUSTOM && before !== COVER_CUSTOM
-    const device = {
+    const helper = {
       title: 'Almanac: Sleep Screen',
       description,
       author: 'BART!',
@@ -83,13 +86,13 @@ CrossPoint.registerPlugin((container, api) => {
       events: {
         // No `connect`, so it never turns Wi-Fi on by itself.
         'reader.session': {
-          download: { url: PICTURE, headers: { Authorization: 'Bearer {token}' }, dest: SLEEP_BMP }
+          download: { url, headers: { Authorization: 'Bearer {token}' }, dest: SLEEP_BMP }
         }
       },
       // The sleep screen to go back to.
       ...(change && { sleepScreen: before })
     }
-    const bytes = new TextEncoder().encode(JSON.stringify(device, null, 2))
+    const bytes = new TextEncoder().encode(JSON.stringify(helper, null, 2))
     await api.writeFile(`${HELPER}/device.json`, btoa(String.fromCharCode(...bytes)))
     if (change) await setSleepScreen(CUSTOM)
     return before === COVER_CUSTOM
@@ -262,8 +265,10 @@ CrossPoint.registerPlugin((container, api) => {
   }
 
   async function ask() {
-    const { firmwareFamily, version } = await (await fetch('/api/status')).json()
-    const query = new URLSearchParams({ family: firmwareFamily, firmware: version, lang: navigator.languages.join() })
+    const status = await (await fetch('/api/status')).json()
+    device = status.device ?? ''
+    const lang = navigator.languages.join()
+    const query = new URLSearchParams({ family: status.firmwareFamily, firmware: status.version, device, lang })
     // /plugins?almanac=preview also shows what isn't launched yet.
     if (new URLSearchParams(location.search).get('almanac') === 'preview') query.set('preview', '1')
     const res = await fetch(`${ASK}&${query}`)
