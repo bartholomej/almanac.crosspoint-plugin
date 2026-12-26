@@ -2,7 +2,7 @@
   "title": "Almanac: Reading Stats",
   "description": "Every page you read, counted on the reader and the web. Quick setup with your phone.",
   "author": "BART!",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "token": { "file": "token.json", "path": "token" },
   "auth": {
     "type": "device_code",
@@ -15,7 +15,7 @@
     }
   },
   "browse": {
-    "url": "https://almanac.im/api/catalog?page={page}&limit={limit}&family={firmware_family}&firmware={firmware_version}&build=400",
+    "url": "https://almanac.im/api/catalog?page={page}&limit={limit}&family={firmware_family}&firmware={firmware_version}&build=500",
     "headers": { "Authorization": "Bearer {token}" },
     "items": "items",
     "fields": {
@@ -30,7 +30,7 @@
     "page_size": 8
   },
   "download": {
-    "url": "https://img.almanac.im/sleep.bmp?row={id}&build=400",
+    "url": "https://img.almanac.im/sleep.bmp?row={id}&build=500",
     "headers": { "Authorization": "Bearer {token}" },
     "filename": "sleep.bmp"
   },

@@ -3,7 +3,7 @@
   "title": "Almanac: Reading Stats",
   "description": "Every page you read, counted on the reader and the web. Quick setup with your phone.",
   "author": "BART!",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "mount": "settings",
   "files": ["manifest.json", "device.json", "plugin.js", "README.md", "DETAILS.md"]
 }

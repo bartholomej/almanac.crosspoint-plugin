@@ -2,8 +2,8 @@
 // Scripts here reach the whole SD card, so put text in with textContent, never innerHTML.
 CrossPoint.registerPlugin((container, api) => {
   const SERVER = 'https://almanac.im'
-  const ASK = `${SERVER}/api/card?build=400`
-  const PICTURE = 'https://img.almanac.im/sleep.bmp?auto=1&build=400'
+  const ASK = `${SERVER}/api/card?build=500`
+  const PICTURE = 'https://img.almanac.im/sleep.bmp?auto=1&build=500'
 
   // CrossPoint 2.0 can't run the rest.
   if ('_pending' in CrossPoint) {
