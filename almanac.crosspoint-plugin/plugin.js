@@ -177,19 +177,8 @@ CrossPoint.registerPlugin((container, api) => {
   const element = (tag, text, className = '') =>
     Object.assign(document.createElement(tag), { textContent: text, className })
 
-  /** @param {CardRow} row @param {() => string} label @param {() => Promise<(string | Node)[]>} action */
-  function addRow(row, label, action) {
-    // The classes are the page's own.
-    const button = element('button', label(), 'btn-small btn-add')
-    const text = element('p', row.text)
-    text.style.cssText = 'margin: 4px 0 0; font-weight: 400'
-    const name = element('div', row.title, 'setting-name')
-    name.append(text)
-    const control = element('div', '', 'setting-control')
-    control.append(button)
-    const line = element('div', '', 'setting-row')
-    line.style.borderBottom = 'none'
-    line.append(name, control)
+  /** @param {CardRow} row @param {HTMLElement} line @param {HTMLInputElement | HTMLButtonElement} control @param {() => Promise<(string | Node)[]>} action */
+  function addRow(row, line, control, action) {
     const status = element('p', '')
     status.setAttribute('role', 'status')
     /** @param {(string | Node)[]} message */
@@ -200,18 +189,16 @@ CrossPoint.registerPlugin((container, api) => {
     say()
     container.append(line, status)
 
-    button.addEventListener('click', async () => {
-      button.disabled = true
-      button.textContent = row.busy
-      say()
+    control.addEventListener('click', async () => {
+      control.disabled = true
+      say(row.busy)
       try {
         say(...(await action()))
       } catch (error) {
         if (!(error instanceof Notice)) console.error('Almanac:', error)
         say(error instanceof Notice ? error.message : row.failed)
       } finally {
-        button.disabled = false
-        button.textContent = label()
+        control.disabled = false
       }
     })
   }
@@ -219,27 +206,47 @@ CrossPoint.registerPlugin((container, api) => {
   async function show() {
     const { locale, sleep, history } = card
     if (!sleep && !history) return
-    let on = sleep !== undefined && (await read(`${HELPER}/device.json`)) !== null
+    const on = sleep !== undefined && (await read(`${HELPER}/device.json`)) !== null
     shown = true
     container.replaceChildren(element('h2', 'Almanac: Reading Stats'))
 
     if (sleep) {
-      const label = () => (on ? sleep.off : sleep.on)
-      addRow(sleep, label, async () => {
-        if (on) {
+      // The classes are CrossPoint's own, and the switch is the one on its Settings page.
+      const toggle = Object.assign(element('input', ''), { type: 'checkbox', checked: on })
+      toggle.setAttribute('aria-label', sleep.title)
+      const control = element('label', '', 'toggle-switch')
+      control.append(toggle, element('span', '', 'toggle-slider'))
+      const text = element('p', sleep.text)
+      text.style.cssText = 'margin: 4px 0 0; font-weight: 400'
+      const note = element('p', sleep.note)
+      note.style.cssText = 'margin: 4px 0 0; font-weight: 400; font-size: 0.85em; color: var(--muted-color)'
+      const name = element('div', sleep.title, 'setting-name')
+      name.style.flex = '1'
+      name.append(text, note)
+      const line = element('div', '', 'setting-row')
+      line.style.cssText = 'display: flex; align-items: flex-start; border-bottom: none'
+      line.append(name, control)
+      addRow(sleep, line, toggle, async () => {
+        try {
+          if (toggle.checked) return [(await turnOn(sleep.plugin)) ? sleep.doneOutside : sleep.done]
           await turnOff()
-          on = false
           return [sleep.stopped]
+        } catch (error) {
+          toggle.checked = !toggle.checked
+          throw error
         }
-        const outsideOnly = await turnOn(sleep.plugin)
-        on = true
-        return [outsideOnly ? sleep.doneOutside : sleep.done]
       })
     }
 
     if (history) {
-      const label = () => history.send
-      addRow(history, label, async () => {
+      // A button that looks like a link.
+      const button = element('button', history.send)
+      button.style.cssText =
+        'padding: 0; border: 0; background: none; color: var(--accent-color); font: inherit; font-weight: 600; text-align: left; text-decoration: underline'
+      const line = element('p', `${history.text} `)
+      line.style.cssText = 'margin: 16px 0 8px; color: var(--label-color)'
+      line.append(button)
+      addRow(history, line, button, async () => {
         const added = await sendHistory(history.empty)
         const form = history.added[new Intl.PluralRules(locale).select(added)] ?? history.added.other
         const result = added ? form.replace('{n}', new Intl.NumberFormat(locale).format(added)) : history.nothing

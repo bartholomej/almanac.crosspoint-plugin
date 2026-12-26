@@ -12,7 +12,6 @@ declare const CrossPoint: {
 
 // The server's answer to what the card shows. A row it leaves out isn't there.
 interface CardRow {
-  title: string
   text: string
   busy: string
   failed: string
@@ -22,7 +21,7 @@ interface Card {
   locale: string
   signIn: string
   offline: string
-  sleep?: CardRow & { on: string; off: string; done: string; doneOutside: string; stopped: string; plugin: string }
+  sleep?: CardRow & { title: string; note: string; done: string; doneOutside: string; stopped: string; plugin: string }
   history?: CardRow & {
     send: string
     added: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
